@@ -22,8 +22,6 @@ class CalculationScreen extends StatefulWidget {
 }
 
 class _CalculationScreenState extends State<CalculationScreen> {
-  bool _favoritesOnly = true;
-
   @override
   Widget build(BuildContext context) {
     return Consumer3<CatalogProvider, BookmarkProvider, CalculationProvider>(
@@ -31,8 +29,7 @@ class _CalculationScreenState extends State<CalculationScreen> {
         final products = catalog.products
             .where(
               (product) =>
-                  !_favoritesOnly ||
-                  (product.id != null && bookmarks.isBookmarked(product.id!)),
+                  product.id != null && bookmarks.isBookmarked(product.id!),
             )
             .toList();
         final lines = <CalculationLine>[];
@@ -64,21 +61,18 @@ class _CalculationScreenState extends State<CalculationScreen> {
               title: 'محاسبه و پیش‌فاکتور',
               subtitle:
                   'مساحت موردنیاز را وارد کنید تا تعداد کاشی و مبلغ محاسبه شود.',
-              trailing: IconButton(
-                tooltip: _favoritesOnly
-                    ? 'نمایش همه محصولات'
-                    : 'فقط علاقه‌مندی‌ها',
-                onPressed: () =>
-                    setState(() => _favoritesOnly = !_favoritesOnly),
-                icon: Icon(
-                  _favoritesOnly ? Icons.filter_alt : Icons.filter_alt_off,
-                ),
-              ),
+              trailing: bookmarks.productIds.isEmpty
+                  ? null
+                  : IconButton(
+                      tooltip: 'حذف همه علاقه‌مندی‌ها',
+                      onPressed: () => _confirmClearBookmarks(context),
+                      icon: const Icon(Icons.delete_sweep_outlined),
+                    ),
             ),
             const SizedBox(height: 18),
             if (catalog.error != null) AppErrorText(error: catalog.error),
             if (products.isEmpty)
-              _EmptyCalculation(favoritesOnly: _favoritesOnly)
+              const _EmptyCalculation()
             else ...[
               ...products.map(
                 (product) => _CalculationProductCard(
@@ -108,6 +102,44 @@ class _CalculationScreenState extends State<CalculationScreen> {
         );
       },
     );
+  }
+
+  Future<void> _confirmClearBookmarks(BuildContext context) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('حذف همه علاقه‌مندی‌ها'),
+        content: const Text('همه محصولات علاقه‌مند حذف شوند؟'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('انصراف'),
+          ),
+          FilledButton.tonal(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('حذف همه'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+    final result = await context.read<BookmarkProvider>().clearAll();
+    if (!context.mounted) return;
+    switch (result) {
+      case AppFailure<void>(:final error):
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              AppMessages.lookup(error.messageKey) ??
+                  'حذف علاقه‌مندی‌ها ناموفق بود.',
+            ),
+          ),
+        );
+      case AppSuccess<void>():
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('همه علاقه‌مندی‌ها حذف شدند.')),
+        );
+    }
   }
 
   Future<void> _showPreview(
@@ -416,9 +448,7 @@ class _CalculationSummaryCard extends StatelessWidget {
 }
 
 class _EmptyCalculation extends StatelessWidget {
-  const _EmptyCalculation({required this.favoritesOnly});
-
-  final bool favoritesOnly;
+  const _EmptyCalculation();
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -427,12 +457,7 @@ class _EmptyCalculation extends StatelessWidget {
       children: [
         const Icon(Icons.calculate_outlined, size: 44),
         const SizedBox(height: 12),
-        Text(
-          favoritesOnly
-              ? 'هنوز محصولی به علاقه‌مندی‌ها اضافه نشده است.'
-              : 'ابتدا محصولات را از بخش مدیریت اضافه کنید.',
-          textAlign: TextAlign.center,
-        ),
+        const Text('ظاهرا به چیزی علاقه نداشتی', textAlign: TextAlign.center),
       ],
     ),
   );

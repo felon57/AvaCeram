@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:share_plus/share_plus.dart';
 
 import '../../../core/constants/catalog_options.dart';
 import '../../../core/localization/persian_format.dart';
@@ -11,6 +10,7 @@ import '../../../domain/models/product.dart';
 import '../../../shared/widgets/app_error_text.dart';
 import '../../../shared/widgets/product_image.dart';
 import '../../../shared/widgets/section_heading.dart';
+import '../../../shared/utils/share_product.dart';
 
 class ExhibitionScreen extends StatelessWidget {
   const ExhibitionScreen({super.key});
@@ -357,16 +357,7 @@ class ExhibitionScreen extends StatelessWidget {
                           const SizedBox(width: 10),
                           IconButton.filledTonal(
                             tooltip: 'اشتراک‌گذاری محصول',
-                            onPressed: () => SharePlus.instance.share(
-                              ShareParams(
-                                text:
-                                    '${product.name} - ${product.brand}\n'
-                                    '${PersianFormat.integer(product.widthCm)}×'
-                                    '${PersianFormat.integer(product.heightCm)} سانتی‌متر، '
-                                    '${product.surfaceType}\n'
-                                    '${PersianFormat.integer(product.pricePerSquareMeterToman)} تومان بر مترمربع',
-                              ),
-                            ),
+                            onPressed: () => shareProduct(product),
                             icon: const Icon(Icons.share_outlined),
                           ),
                         ],

@@ -166,6 +166,12 @@ class _MemoryBookmarkRepository implements BookmarkRepository {
       AppSuccess(Set.of(_productIds));
 
   @override
+  Future<AppResult<void>> clearAll() async {
+    _productIds.clear();
+    return const AppSuccess(null);
+  }
+
+  @override
   Future<AppResult<void>> setBookmarked(int productId, bool bookmarked) async {
     if (bookmarked) {
       _productIds.add(productId);

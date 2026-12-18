@@ -70,15 +70,8 @@ void main() {
     await tester.tap(find.text('محاسبه').last);
     await tester.pumpAndSettle();
 
-    expect(
-      find.text('هنوز محصولی به علاقه‌مندی‌ها اضافه نشده است.'),
-      findsOneWidget,
-    );
+    expect(find.text('ظاهرا به چیزی علاقه نداشتی'), findsOneWidget);
     expect(find.byType(TextFormField), findsNothing);
-    expect(find.byIcon(Icons.filter_alt), findsOneWidget);
-    await tester.tap(find.byTooltip('نمایش همه محصولات'));
-    await tester.pumpAndSettle();
-    expect(find.byIcon(Icons.filter_alt_off), findsOneWidget);
-    expect(find.text('محصول نمونه'), findsOneWidget);
+    expect(find.byIcon(Icons.filter_alt), findsNothing);
   });
 }

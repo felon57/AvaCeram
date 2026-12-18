@@ -1,6 +1,6 @@
 abstract final class CatalogOptions {
   static const categories = ['بین کابینتی', 'سرویسی', 'نما'];
-  static const surfaces = ['نانو پولیش', 'مایت', 'براق', 'طرح دار'];
+  static const surfaces = ['نانو پولیش', 'مات', 'براق', 'طرح دار'];
   static const colors = {
     'سفید': '#F3EFE8',
     'طوسی': '#97938E',

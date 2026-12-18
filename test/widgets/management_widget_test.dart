@@ -85,7 +85,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    for (final option in ['نانو پولیش', 'مایت', 'براق', 'طرح دار']) {
+    for (final option in ['نانو پولیش', 'مات', 'براق', 'طرح دار']) {
       expect(find.text(option), findsOneWidget);
     }
   });

@@ -26,6 +26,22 @@ class SqliteBookmarkRepository implements BookmarkRepository {
   }
 
   @override
+  Future<AppResult<void>> clearAll() async {
+    try {
+      final db = await _database.database;
+      await db.delete('bookmarks');
+      return const AppSuccess(null);
+    } on DatabaseException {
+      return const AppFailure(
+        AppError(
+          code: AppErrorCode.storage,
+          messageKey: 'bookmark.update_failed',
+        ),
+      );
+    }
+  }
+
+  @override
   Future<AppResult<void>> setBookmarked(int productId, bool bookmarked) async {
     try {
       final db = await _database.database;

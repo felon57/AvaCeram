@@ -47,6 +47,21 @@ class BookmarkProvider extends ChangeNotifier {
     }
   }
 
+  Future<AppResult<void>> clearAll() async {
+    final result = await _repository.clearAll();
+    switch (result) {
+      case AppFailure<void>(:final error):
+        this.error = error;
+        notifyListeners();
+        return AppFailure(error);
+      case AppSuccess<void>(:final warnings):
+        productIds = const {};
+        error = null;
+        notifyListeners();
+        return AppSuccess(null, warnings: warnings);
+    }
+  }
+
   bool isBookmarked(int productId) => productIds.contains(productId);
 
   void retainProductIds(Set<int> existingProductIds) {

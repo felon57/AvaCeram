@@ -110,6 +110,8 @@ void main() {
     expect(find.text('افزودن به علاقه‌مندی‌ها'), findsOneWidget);
     expect(find.byType(ProductImage), findsNWidgets(2));
 
+    await tester.ensureVisible(find.text('افزودن به علاقه‌مندی‌ها'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('افزودن به علاقه‌مندی‌ها'));
     await tester.pumpAndSettle();
     expect(find.text('حذف از علاقه‌مندی‌ها'), findsOneWidget);
