@@ -35,3 +35,7 @@ flutter:
     - family: Vazirmatn
       fonts:
         - asset: assets/fonts/Vazirmatn[wght].ttf
+  assets:
+    - assets/simulator/
+    - assets/photos/kitchen/
+    - assets/photos/bathroom/

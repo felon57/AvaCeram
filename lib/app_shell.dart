@@ -4,6 +4,7 @@ import 'core/constants/app_constants.dart';
 import 'features/calculation/screens/calculation_screen.dart';
 import 'features/exhibition/screens/exhibition_screen.dart';
 import 'features/management/screens/management_screen.dart';
+import 'features/simulator/screens/simulator_screen.dart';
 
 class MainShell extends StatefulWidget {
   const MainShell({super.key});
@@ -15,11 +16,12 @@ class MainShell extends StatefulWidget {
 class _MainShellState extends State<MainShell> {
   int _selectedIndex = 0;
 
-  static const _titles = ['نمایشگاه', 'مدیریت', 'محاسبه'];
+  static const _titles = ['نمایشگاه', 'مدیریت', 'محاسبه', 'شبیه‌ساز'];
   static const _screens = [
     ExhibitionScreen(),
     ManagementScreen(),
     CalculationScreen(),
+    SimulatorScreen(),
   ];
 
   @override
@@ -87,6 +89,11 @@ class _MainShellState extends State<MainShell> {
                             selectedIcon: Icon(Icons.calculate),
                             label: Text('محاسبه'),
                           ),
+                          NavigationRailDestination(
+                            icon: Icon(Icons.view_in_ar_outlined),
+                            selectedIcon: Icon(Icons.view_in_ar),
+                            label: Text('شبیه‌ساز'),
+                          ),
                         ],
                       ),
                       const VerticalDivider(width: 1),
@@ -115,6 +122,11 @@ class _MainShellState extends State<MainShell> {
                         icon: Icon(Icons.calculate_outlined),
                         selectedIcon: Icon(Icons.calculate),
                         label: 'محاسبه',
+                      ),
+                      NavigationDestination(
+                        icon: Icon(Icons.view_in_ar_outlined),
+                        selectedIcon: Icon(Icons.view_in_ar),
+                        label: 'شبیه‌ساز',
                       ),
                     ],
                   ),

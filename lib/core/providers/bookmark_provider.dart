@@ -10,6 +10,7 @@ class BookmarkProvider extends ChangeNotifier {
   Set<int> productIds = const {};
   AppError? error;
   bool isLoading = false;
+  bool hasLoaded = false;
 
   Future<AppResult<void>> load() async {
     isLoading = true;
@@ -24,6 +25,7 @@ class BookmarkProvider extends ChangeNotifier {
         return AppFailure(error);
       case AppSuccess<Set<int>>(:final value, :final warnings):
         productIds = Set.unmodifiable(value);
+        hasLoaded = true;
         isLoading = false;
         notifyListeners();
         return AppSuccess(null, warnings: warnings);

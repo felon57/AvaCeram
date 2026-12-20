@@ -1,6 +1,7 @@
 # Ava Ceram
 
-Offline-first Persian ceramic catalog and tile calculator for Android.
+Offline-first Persian ceramic catalog, favorites-based room simulator, and tile
+calculator.
 
 ## Requirements
 
@@ -14,6 +15,15 @@ Offline-first Persian ceramic catalog and tile calculator for Android.
 flutter pub get
 flutter run
 ```
+
+## Simulator
+
+The simulator applies locally stored favorite-product images to perspective-mapped
+bathroom and kitchen surfaces. It uses every scene photo in `assets/photos/kitchen/`
+and `assets/photos/bathroom/`; each surface has image-specific geometry and
+foreground masks. Scene photos and product images are loaded from local assets
+or the existing catalog image storage; the simulator does not fetch them over
+the network.
 
 ## Validate
 
