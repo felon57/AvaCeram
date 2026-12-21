@@ -2,6 +2,7 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../domain/models/product.dart';
 import '../models/simulator_scene.dart';
@@ -27,11 +28,69 @@ class _TileSurfaceOverlayState extends State<TileSurfaceOverlay> {
   late Future<ui.Image?> _textureFuture;
   ui.Image? _ownedTexture;
   int _textureRequest = 0;
+  ui.Image? _photo;
+  double _photoGain = 1;
+  String? _photoAsset;
+  ui.Image? _mask;
+  String? _maskAsset;
+
+  Future<void> _loadMask() async {
+    final asset = widget.surface.maskAsset;
+    if (_maskAsset == asset) return;
+    _maskAsset = asset;
+    ui.Image? image;
+    if (asset != null) {
+      final data = await rootBundle.load(asset);
+      final codec = await ui.instantiateImageCodec(data.buffer.asUint8List());
+      image = (await codec.getNextFrame()).image;
+    }
+    if (!mounted || asset != widget.surface.maskAsset) {
+      image?.dispose();
+      return;
+    }
+    setState(() {
+      _mask?.dispose();
+      _mask = image;
+    });
+  }
+
+  Future<void> _loadPhoto() async {
+    final asset = widget.scene.imageAsset;
+    if (_photoAsset == asset) return;
+    _photoAsset = asset;
+    final data = await rootBundle.load(asset);
+    final bytes = data.buffer.asUint8List();
+    final codec = await ui.instantiateImageCodec(bytes, targetWidth: 1024);
+    final photo = (await codec.getNextFrame()).image;
+    final small = await ui.instantiateImageCodec(bytes, targetWidth: 32);
+    final smallImage = (await small.getNextFrame()).image;
+    final px = (await smallImage.toByteData())!;
+    var sum = 0.0;
+    final n = px.lengthInBytes ~/ 4;
+    for (var i = 0; i < n; i++) {
+      sum +=
+          0.299 * px.getUint8(i * 4) +
+          0.587 * px.getUint8(i * 4 + 1) +
+          0.114 * px.getUint8(i * 4 + 2);
+    }
+    smallImage.dispose();
+    if (!mounted || asset != widget.scene.imageAsset) {
+      photo.dispose();
+      return;
+    }
+    setState(() {
+      _photo?.dispose();
+      _photo = photo;
+      _photoGain = 255 * n / sum;
+    });
+  }
 
   @override
   void initState() {
     super.initState();
     _textureFuture = _loadTexture(widget.product.imagePath);
+    _loadPhoto();
+    _loadMask();
   }
 
   @override
@@ -40,6 +99,8 @@ class _TileSurfaceOverlayState extends State<TileSurfaceOverlay> {
     if (oldWidget.product.imagePath != widget.product.imagePath) {
       _textureFuture = _loadTexture(widget.product.imagePath);
     }
+    _loadPhoto();
+    _loadMask();
   }
 
   Future<ui.Image?> _loadTexture(String imagePath) async {
@@ -68,6 +129,8 @@ class _TileSurfaceOverlayState extends State<TileSurfaceOverlay> {
   void dispose() {
     _textureRequest++;
     _ownedTexture?.dispose();
+    _photo?.dispose();
+    _mask?.dispose();
     super.dispose();
   }
 
@@ -92,9 +155,15 @@ class _TileSurfaceOverlayState extends State<TileSurfaceOverlay> {
             icon: Icons.image_not_supported_outlined,
           );
         }
+        if (widget.surface.maskAsset != null && _mask == null) {
+          return const SizedBox.shrink();
+        }
         return CustomPaint(
           painter: TileSurfacePainter(
             texture: texture,
+            photo: _photo,
+            mask: widget.surface.maskAsset == null ? null : _mask,
+            photoGain: _photoGain,
             scene: widget.scene,
             surface: widget.surface,
             productWidthCm: widget.product.widthCm,
@@ -148,12 +217,18 @@ class TileSurfacePainter extends CustomPainter {
   const TileSurfacePainter({
     required this.texture,
     required this.scene,
+    this.photo,
+    this.mask,
+    this.photoGain = 1,
     required this.surface,
     required this.productWidthCm,
     required this.productHeightCm,
   });
 
   final ui.Image texture;
+  final ui.Image? photo;
+  final ui.Image? mask;
+  final double photoGain;
   final SimulatorScene scene;
   final SimulatorSurface surface;
   final int productWidthCm;
@@ -166,12 +241,12 @@ class TileSurfacePainter extends CustomPainter {
       return;
     }
     final shaderTransform = Float64List.fromList([
-      texture.width / productWidthCm,
+      productWidthCm / texture.width, // REVIEW FIX: inverted
       0,
       0,
       0,
       0,
-      texture.height / productHeightCm,
+      productHeightCm / texture.height, // REVIEW FIX
       0,
       0,
       0,
@@ -191,11 +266,15 @@ class TileSurfacePainter extends CustomPainter {
     );
     final texturePaint = Paint()
       ..shader = textureShader
-      ..color = const Color.fromARGB(245, 255, 255, 255);
+      ..filterQuality = FilterQuality.medium;
     final groutPaint = Paint()
       ..color = const Color.fromARGB(125, 35, 32, 29)
       ..strokeWidth = surface.groutWidthCm
       ..style = PaintingStyle.stroke;
+    final maskImage = mask;
+    if (maskImage != null) {
+      canvas.saveLayer(Offset.zero & size, Paint());
+    }
 
     for (final normalizedPolygon in surface.polygons) {
       if (normalizedPolygon.length != 4) {
@@ -218,9 +297,21 @@ class TileSurfacePainter extends CustomPainter {
         continue;
       }
 
-      var polygonPath = Path()..addPolygon(points, true);
+      var polygonPath = Path();
+      if (surface.visiblePolygons.isEmpty) {
+        polygonPath.addPolygon(points, true);
+      } else {
+        for (final v in surface.visiblePolygons) {
+          polygonPath.addPolygon(
+            v
+                .map((p) => Offset(p.dx * size.width, p.dy * size.height))
+                .toList(),
+            true,
+          );
+        }
+      }
       for (final mask in surface.foregroundMasks) {
-        if (mask.length != 4) {
+        if (mask.length < 3) {
           continue;
         }
         final maskPath = Path()
@@ -254,7 +345,65 @@ class TileSurfacePainter extends CustomPainter {
         paint: groutPaint,
       );
       canvas.restore();
+      _drawShading(canvas, size, polygonPath);
     }
+    if (maskImage != null) {
+      // Keep tiles only where the mask is white (pixel-accurate occlusion).
+      canvas.drawImageRect(
+        maskImage,
+        Rect.fromLTWH(
+          0,
+          0,
+          maskImage.width.toDouble(),
+          maskImage.height.toDouble(),
+        ),
+        Offset.zero & size,
+        Paint()..blendMode = BlendMode.dstIn,
+      );
+      canvas.restore();
+    }
+  }
+
+  // Lighting: out = tile * L, where L = blurred photo luminance / mean.
+  // Blur removes the old tile pattern but keeps shadows and light falloff.
+  void _drawShading(Canvas canvas, Size size, Path clip) {
+    final image = photo;
+    if (image == null) return;
+    final g = photoGain.clamp(1.0, 2.5);
+    final k = [0.299 * g, 0.587 * g, 0.114 * g];
+    final rect = Offset.zero & size;
+    canvas.save();
+    canvas.clipPath(clip);
+    canvas.saveLayer(
+      rect,
+      Paint()
+        ..blendMode = BlendMode.multiply
+        ..imageFilter = ui.ImageFilter.blur(sigmaX: 6, sigmaY: 6),
+    );
+    canvas.drawImageRect(
+      image,
+      Rect.fromLTWH(0, 0, image.width.toDouble(), image.height.toDouble()),
+      rect,
+      Paint()
+        ..colorFilter = ColorFilter.matrix([
+          ...k,
+          0,
+          0,
+          ...k,
+          0,
+          0,
+          ...k,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+        ]),
+    );
+    canvas.restore();
+    canvas.restore();
   }
 
   Float64List _projectiveTransform(
@@ -325,6 +474,8 @@ class TileSurfacePainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant TileSurfacePainter oldDelegate) {
     return oldDelegate.texture != texture ||
+        oldDelegate.photo != photo ||
+        oldDelegate.mask != mask ||
         oldDelegate.scene.id != scene.id ||
         oldDelegate.surface != surface ||
         oldDelegate.productWidthCm != productWidthCm ||

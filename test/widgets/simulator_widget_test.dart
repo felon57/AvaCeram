@@ -48,16 +48,13 @@ void main() {
         expect(scene.surfaces, isNotEmpty);
         for (final surface in scene.surfaces) {
           expect(surface.polygons, isNotEmpty);
+          expect(surface.maskAsset, isNotNull);
           for (final polygon in surface.polygons) {
             expect(polygon, hasLength(4));
+            // Perspective quads may extend outside the photo (real corners
+            // of the floor/wall plane); visibility comes from maskAsset.
             expect(
-              polygon.every(
-                (point) =>
-                    point.dx >= 0 &&
-                    point.dx <= 1 &&
-                    point.dy >= 0 &&
-                    point.dy <= 1,
-              ),
+              polygon.every((p) => p.dx.isFinite && p.dy.isFinite),
               isTrue,
             );
           }
